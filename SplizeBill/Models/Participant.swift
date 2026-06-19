@@ -14,7 +14,7 @@ struct Participant: Identifiable, Hashable {
     var name: String
     var shareAmount: Double
     
-    // Auto-generates initials (e.g., "Michael" -> "MI") for our avatar circles
+    // Auto-generates initials (e.g., "Michael" -> "MI") for avatar circles
     var initials: String {
         String(name.prefix(2)).uppercased()
     }

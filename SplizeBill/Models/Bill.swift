@@ -16,6 +16,6 @@ struct Bill: Identifiable, Hashable {
     var dateString: String
     var amount: Double
     var iconName: String
-    var participants: [Participant] // Now uses our real Participant model!
+    var participants: [Participant]
     var isSettled: Bool = false
 }

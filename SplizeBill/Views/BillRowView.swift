@@ -28,24 +28,28 @@ struct BillRowView: View {
                     .font(.headline)
                 Text(bill.dateString)
                     .font(.subheadline)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(.primary)
             }
             
             Spacer()
             
             // 3. Trailing Stack (Amount & Avatars/Checkmark)
             VStack(alignment: .trailing, spacing: 6) {
-                Text("$\(String(format: "%.2f", bill.amount))")
-                    .font(.headline)
+                HStack {
+                    // Show checkmark if settled
+                    if bill.isSettled {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundColor(.green)
+                    }
+                    Text("$\(String(format: "%.2f", bill.amount))")
+                        .font(.headline)
+                }
                 
-                if bill.isSettled {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundColor(.green)
-                } else {
-                    // Avatar Group Simulator
+                // ALWAYS show the avatars if there are participants
+                if !bill.participants.isEmpty {
                     HStack(spacing: -8) {
                         ForEach(bill.participants) { person in
-                            Text(person.initials) // Uses our new computed property!
+                            Text(person.initials)
                                 .font(.system(size: 10, weight: .bold))
                                 .foregroundColor(.white)
                                 .frame(width: 24, height: 24)
@@ -54,6 +58,11 @@ struct BillRowView: View {
                                 .overlay(Circle().stroke(Color.white, lineWidth: 1.5))
                         }
                     }
+                } else {
+                    // Fallback text if it's an active bill with nobody added yet
+                    Text("No split yet")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
                 }
             }
         }

@@ -9,13 +9,14 @@ import SwiftUI
 
 struct SplitDetailsView: View {
     @Environment(\.dismiss) var dismiss
+    
+    @Environment(BillStore.self) private var store
+    
     let bill: Bill
-    var onSave: (Bill) -> Void
+    // var onSave: (Bill) -> Void
     
     // 1. Local State: The people splitting this bill
-    @State private var participants: [Participant] = [
-        Participant(name: "Me", shareAmount: 0.0) // Start with just the user
-    ]
+    @State private var participants: [Participant] = [] // Start empty
     
     // 2. Derived State: The Math
     var allocatedAmount: Double {
@@ -27,7 +28,7 @@ struct SplitDetailsView: View {
     }
     
     var isFullySplit: Bool {
-        // We use a small tolerance for floating-point math rounding issues
+        // Small tolerance for floating-point math rounding issues
         abs(remainingAmount) < 0.01
     }
     
@@ -38,15 +39,31 @@ struct SplitDetailsView: View {
                 Text("Total Bill: $\(String(format: "%.2f", bill.amount))")
                     .font(.headline)
                     .foregroundColor(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .accessibilityLabel("Total Bill: \(String(format: "%.2f", bill.amount)) dollars")
                 
                 Text("$\(String(format: "%.2f", abs(remainingAmount)))")
                     .font(.system(size: 40, weight: .bold, design: .rounded))
-                // Changes to green when split perfectly, red if over-allocated
-                    .foregroundColor(isFullySplit ? .green : (remainingAmount < 0 ? .red : .primary))
+                    .foregroundColor(.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.4)
+                    .accessibilityLabel("\(String(format: "%.2f", abs(remainingAmount))) dollars")
                 
-                Text(isFullySplit ? "All set!" : (remainingAmount < 0 ? "Over-allocated" : "Remaining to split"))
-                    .font(.subheadline)
-                    .foregroundColor(isFullySplit ? .green : (remainingAmount < 0 ? .red : .secondary))
+                HStack(spacing: 6) {
+                    Image(systemName: isFullySplit ? "checkmark.circle.fill" : (remainingAmount < 0 ? "exclamationmark.triangle.fill" : "arrow.triangle.2.circlepath"))
+                    // Color applies ONLY to the image
+                        .foregroundColor(isFullySplit ? .green : (remainingAmount < 0 ? .red : .secondary))
+                    
+                    Text(isFullySplit ? "All set!" : (remainingAmount < 0 ? "Over-allocated" : "Remaining to split"))
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+                        .foregroundColor(.primary) // Text remains high-contrast
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                // Group the icon and text together so VoiceOver reads it cleanly
+                .accessibilityElement(children: .combine)
             }
             .frame(maxWidth: .infinity)
             .padding()
@@ -64,11 +81,13 @@ struct SplitDetailsView: View {
                             Image(systemName: "person.circle.fill")
                                 .foregroundColor(.gray)
                                 .font(.title2)
-                            Text(person.name)
-                                .font(.headline)
+                            TextField("Name", text: $person.name).font(.headline)
                             Spacer()
                             Text("$\(String(format: "%.2f", person.shareAmount))")
                                 .bold()
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.4)
+                                .accessibilityLabel("\(String(format: "%.2f", person.shareAmount)) dollars")
                         }
                         
                         // The interactive slider
@@ -101,12 +120,14 @@ struct SplitDetailsView: View {
                 finalizedBill.isSettled = true
                 
                 // 3. Send it back up the chain
-                onSave(finalizedBill)
+                //onSave(finalizedBill)
+                
+                store.update(finalizedBill)
                 
                 // 4. Pop the view off the navigation stack
                 dismiss()
             }) {
-                Text("Finalize Split")
+                Text(bill.isSettled ? "Update Split" : "Finalize Split")
                     .font(.headline)
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
@@ -120,6 +141,13 @@ struct SplitDetailsView: View {
         .navigationTitle("Assign Shares")
         .navigationBarTitleDisplayMode(.inline)
         .background(Color(.systemGroupedBackground))
+        .onAppear {
+            if bill.participants.isEmpty {
+                participants = [Participant(name: "Me", shareAmount: 0)]
+            } else {
+                participants = bill.participants
+            }
+        }
     }
     
     // Helper function
@@ -137,5 +165,6 @@ struct SplitDetailsView: View {
 }
 
 #Preview {
-    //SplitDetailsView()
+    SplitDetailsView(bill: Bill(title: "Dinner", dateString: "Today", amount: 100.0, iconName: "receipt", participants: []))
+        .environment(BillStore()) // Injecting the store for the preview
 }

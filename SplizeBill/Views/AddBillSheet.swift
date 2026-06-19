@@ -11,10 +11,16 @@ struct AddBillSheet: View {
     // Environment property to dismiss the sheet programmatically
     @Environment(\.dismiss) var dismiss
     
+    // Grab the central store
+    @Environment(BillStore.self) private var store
+        
+    // Use a Binding just to trigger the navigation on the parent screen
+    @Binding var activeBillToSplit: Bill?
+    
     // A function the parent provides to handle the completed form
-    // 💡 Two separate actions
-    var onSaveDraft: (Bill) -> Void
-    var onNext: (Bill) -> Void
+    // Two separate actions
+    // var onSaveDraft: (Bill) -> Void
+    // var onNext: (Bill) -> Void
     
     // 1. Local State variables for form inputs
     @State private var title: String = ""
@@ -32,13 +38,14 @@ struct AddBillSheet: View {
                                 .font(.body)
                                 .foregroundColor(.primary)
                             
-                            TextField("Dinner, Groceries...", text: $title)
+                            TextField("", text: $title, prompt: Text("Dinner, Groceries...").foregroundColor(.gray))
+                                .font(.body)
                                 .padding()
                                 .background(Color(.systemBackground))
                                 .cornerRadius(8)
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 8)
-                                        .stroke(Color.gray.opacity(0.4), lineWidth: 1)
+                                        .stroke(Color.gray, lineWidth: 1)
                                 )
                         }
                         
@@ -49,8 +56,12 @@ struct AddBillSheet: View {
                                 .foregroundColor(.primary)
                             
                             HStack {
-                                Text("$").foregroundColor(.secondary)
-                                TextField("0.00", text: $amountString)
+                                Text("$")
+                                    .font(.body)
+                                    .foregroundColor(.secondary)
+                                
+                                TextField("", text: $amountString, prompt: Text("0.00").foregroundColor(.gray))
+                                    .font(.body)
                                     .keyboardType(.decimalPad)
                                     .multilineTextAlignment(.trailing)
                             }
@@ -59,7 +70,7 @@ struct AddBillSheet: View {
                             .cornerRadius(8)
                             .overlay(
                                 RoundedRectangle(cornerRadius: 8)
-                                    .stroke(Color.gray.opacity(0.4), lineWidth: 1)
+                                    .stroke(Color.gray, lineWidth: 1)
                             )
                         }
                     }
@@ -68,7 +79,6 @@ struct AddBillSheet: View {
                 
                 // STICKY ACTION BUTTON
                 Button(action: {
-                    // 1. Package the form data into a real Bill object
                     let newBill = Bill(
                         title: title.isEmpty ? "New Bill" : title,
                         dateString: "Today",
@@ -76,21 +86,18 @@ struct AddBillSheet: View {
                         iconName: "receipt",
                         participants: []
                     )
-                    
-                    // 2. Send it back to the Dashboard
-                    onNext(newBill)
-                    
-                    // 3. Close the modal sheet
+                    //onNext(newBill)
+                    store.add(newBill)
+                    activeBillToSplit = newBill
                     dismiss()
                 }) {
                     Text("Next: Split Details")
                         .font(.headline)
-                        .foregroundColor(.white)
                         .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.blue)
-                        .cornerRadius(12)
+                        .padding(.vertical, 4)
                 }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
                 .padding()
             }
             .background(Color(.systemGroupedBackground))
@@ -101,18 +108,19 @@ struct AddBillSheet: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Cancel") {
-                        dismiss() // Close sheet without saving
+                        dismiss()
                     }
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Save") {
                         let newBill = Bill(title: title.isEmpty ? "New Bill" : title, dateString: "Today", amount: Double(amountString) ?? 0.0, iconName: "receipt", participants: [])
                         
-                        onSaveDraft(newBill) // 💡 Saves but does NOT navigate
+                        //onSaveDraft(newBill)
+                        store.add(newBill)
                         dismiss()
                     }
                     .fontWeight(.bold)
-                    .disabled(title.isEmpty || amountString.isEmpty) // Disable if fields are blank
+                    .disabled(title.isEmpty || amountString.isEmpty)
                 }
             }
         }
@@ -120,12 +128,6 @@ struct AddBillSheet: View {
 }
 
 #Preview {
-    AddBillSheet(
-        onSaveDraft: { _ in
-            // Dummy closure for saving a draft
-        },
-        onNext: { _ in
-            // Dummy closure for moving to the next screen
-        }
-    )
+    AddBillSheet(activeBillToSplit: .constant(nil))
+        .environment(BillStore()) // Injecting the store for the preview
 }
